@@ -297,6 +297,33 @@ async function forceRefreshApp() {
   window.location.reload();
 }
 
+/* 차량 연결 알림 설정 (DriveLogPro 1.3 이상에서만 보임) — 값은 네이티브가 보관 */
+function renderCarAlertSettings() {
+  const raw = callNativeBridge('getCarAlertSettings');
+  if (!raw) return;
+  let s;
+  try { s = JSON.parse(raw); } catch (e) { return; }
+  document.getElementById('car-alert-group').style.display = '';
+  document.getElementById('setting-car-alert').checked = !!s.enabled;
+  let status = s.deviceName ? `선택한 차: ${s.deviceName}` : '아직 차를 선택하지 않았어요';
+  if (s.deviceName && !s.bluetoothPermission) status = '블루투스(근처 기기) 권한이 꺼져 있어요';
+  else if (s.enabled && !s.notifications) status = '알림 권한이 꺼져 있어요';
+  document.getElementById('car-alert-status').textContent = status;
+}
+
+function toggleCarAlert() {
+  triggerHaptic();
+  const on = document.getElementById('setting-car-alert').checked;
+  callNativeBridge('setCarAlertEnabled', on);
+  const s = JSON.parse(callNativeBridge('getCarAlertSettings') || '{}');
+  if (on && (!s.deviceName || !s.bluetoothPermission)) pickCarDevice();
+  else renderCarAlertSettings();
+}
+
+function pickCarDevice() {
+  callNativeBridge('pickCarDevice');
+}
+
 /* 진단 로그 화면 — 웹 기록(localStorage)과 DriveLogPro 네이티브 기록을 시각순으로 합쳐서 보여주고 복사할 수 있게 함 */
 function getAppVersionText() {
   const native = callNativeBridge('getAppVersion');
@@ -360,4 +387,4 @@ async function clearDiagLogs() {
   openDiagModal();
 }
 
-window.onload = () => { loadData(); renderLastBackupLabel(); renderAppVersionLabel(); };
+window.onload = () => { loadData(); renderLastBackupLabel(); renderAppVersionLabel(); renderCarAlertSettings(); };

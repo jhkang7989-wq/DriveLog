@@ -25,7 +25,7 @@
   <meta name="theme-color" content="#000000">
   
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="style.css?v=67">
+  <link rel="stylesheet" href="style.css?v=68">
 
 </head>
 <body>
@@ -95,6 +95,21 @@
         <button class="setting-action" onclick="openDiagModal()"><i data-lucide="clipboard-list"></i></button>
       </div>
       <div id="app-version-label" class="setting-sub-info"></div>
+    </div>
+
+    <div class="settings-group" id="car-alert-group" style="display:none;">
+      <div class="setting-item has-sub-info">
+        <div class="setting-label"><i data-lucide="bluetooth"></i> 차량 연결 알림</div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="setting-car-alert" onchange="toggleCarAlert()">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div id="car-alert-status" class="setting-sub-info"></div>
+      <div class="setting-item">
+        <div class="setting-label"><i data-lucide="car"></i> 차량 블루투스 선택</div>
+        <button class="setting-action" onclick="pickCarDevice()"><i data-lucide="search"></i></button>
+      </div>
     </div>
 
     <div class="settings-group">
@@ -331,12 +346,12 @@
   </div>
 </div>
 
-<script src="js/app-core.js?v=67"></script>
-<script src="js/rest-areas-data.js?v=67"></script>
-<script src="js/app-location.js?v=67"></script>
-<script src="js/app-drive.js?v=67"></script>
-<script src="js/app-history.js?v=67"></script>
-<script src="js/app-data.js?v=67"></script>
-<script src="js/app-recover.js?v=67"></script>
+<script src="js/app-core.js?v=68"></script>
+<script src="js/rest-areas-data.js?v=68"></script>
+<script src="js/app-location.js?v=68"></script>
+<script src="js/app-drive.js?v=68"></script>
+<script src="js/app-history.js?v=68"></script>
+<script src="js/app-data.js?v=68"></script>
+<script src="js/app-recover.js?v=68"></script>
 </body>
 </html>

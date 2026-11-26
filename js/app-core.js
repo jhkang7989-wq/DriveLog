@@ -280,10 +280,19 @@ function loadData() {
   // URL의 ?action=toggle은 index.html 맨 위 인라인 스크립트에서 이미 훨씬 이른 시점에
   // 지워졌고, 그때 window.__pendingAction에 담아둔 값을 여기서 꺼내 쓴다 (자세한 이유는
   // 그 스크립트의 주석 참고 — 프로세스가 죽었다 복원될 때 저절로 재실행되는 문제 방지).
-  if (window.__pendingAction === 'toggle') {
+  // toggle = NFC(출발/도착 번갈아), start = DriveLogPro의 차량 연결 알림(출발만)
+  const action = window.__pendingAction;
+  if (action === 'toggle' || action === 'start') {
       window.__pendingAction = null;
-      diagLog(`NFC 액션 감지 → GPS 대기 시작 (현재 운행중=${appState.isRunning})`);
-      showLoading(true, "NFC 인식됨 - GPS 위치 확인 중...");
+      const source = action === 'start' ? 'notification' : 'nfc';
+      const label = action === 'start' ? '출발 알림' : 'NFC';
+      if (action === 'start' && appState.isRunning) {
+        diagLog('출발 알림 무시: 이미 운행 중');
+        showToast('이미 운행 중이에요.', 2500);
+        return;
+      }
+      diagLog(`${label} 액션 감지 → GPS 대기 시작 (현재 운행중=${appState.isRunning})`);
+      showLoading(true, `${label} 확인 - GPS 위치 확인 중...`);
       const maxWaitMs = 8000;
       const checkIntervalMs = 300;
       let waited = 0;
@@ -293,13 +302,13 @@ function loadData() {
           clearInterval(waitForGps);
           showLoading(false);
           diagLog(`GPS 확보(${waited}ms 대기) → toggleDrive 호출`);
-          toggleDrive('nfc');
+          toggleDrive(source);
         } else {
           waited += checkIntervalMs;
           if (waited >= maxWaitMs) {
             clearInterval(waitForGps);
             showLoading(false);
-            diagLog('GPS 8초 시간초과 → NFC 토글 취소');
+            diagLog(`GPS 8초 시간초과 → ${label} 처리 취소`);
             showAlert('GPS 신호를 받지 못했습니다.\n하늘이 잘 보이는 곳에서 다시 태그하거나, 앱에서 직접 "출발/도착" 버튼을 눌러주세요.');
           }
         }

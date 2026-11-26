@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drive-log-v67'; // 끊긴 주소/거리 조회 이어서 채우기
+const CACHE_NAME = 'drive-log-v68'; // 차량 블루투스 알림 설정·출발 전용 동작
 const ASSETS = [
   './index.html',
   './style.css',

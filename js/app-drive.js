@@ -22,7 +22,12 @@ async function toggleDrive(source = 'button') {
   // 이 화면이 옛 상태(다른 화면이 이미 출발/도착을 처리한 뒤)라면 그 상태로 도착/출발을 또 처리하지 않고
   // 최신으로 새로고침 — 2026-10-06 같은 운행이 두 화면에서 두 번 도착 처리된 사례 방지.
   // NFC는 방금 새로 로드한 화면이라 대상이 아님(여기서 새로고침하면 태그 동작이 사라짐).
-  if (source !== 'nfc' && reloadIfStale('출발/도착 누름', '다른 화면에서 이미 상태가 바뀌어서 최신으로 새로 불러왔어요. 현재 상태를 확인하고 다시 눌러주세요.')) return;
+  // 차량 연결 알림은 "출발만" — 그사이 이미 출발했다면 도착으로 처리하지 않음
+  if (source === 'notification' && (appState.isRunning || storedStateIsNewer())) {
+    diagLog('출발 알림 무시: 이미 운행 중이거나 더 최신 상태가 있음');
+    return;
+  }
+  if (source === 'button' && reloadIfStale('출발/도착 누름', '다른 화면에서 이미 상태가 바뀌어서 최신으로 새로 불러왔어요. 현재 상태를 확인하고 다시 눌러주세요.')) return;
   if (shouldSkipDuplicateToggle()) {
     diagLog(`토글 무시(10초 이내 중복) 출처=${source} 운행중=${appState.isRunning}`);
     return;
