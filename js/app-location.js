@@ -91,9 +91,8 @@ async function getAddressesFromCoords(lat, lng) {
     const targetUrl = encodeURIComponent(`https://maps.apigw.ntruss.com/map-reversegeocode/v2/gc?coords=${lng},${lat}&orders=addr,roadaddr&output=json`);
     const response = await fetchWithTimeout(`${PROXY_URL}/?target=${targetUrl}`);
 
-    if (!response.ok) {
-      console.warn(`주소 변환 API 실패 (status ${response.status})`);
-    }
+    // 실패 응답을 그냥 넘기면 빈 주소가 저장됨 — 오류로 처리해서 "(API오류)"로 남기고 나중에 다시 조회
+    if (!response.ok) throw new Error(`status ${response.status}`);
 
     const data = await response.json();
 
@@ -110,6 +109,7 @@ async function getAddressesFromCoords(lat, lng) {
     return { road: road.trim(), jibun: jibun.trim() };
   } catch(e) {
     console.error("주소 변환 프록시 오류:", e);
+    diagLog(`주소 변환 실패: ${e && (e.name === 'Error' ? e.message : e.name)}`);
     return { road: `(API오류) 위도:${lat.toFixed(4)}`, jibun: `(API오류) 경도:${lng.toFixed(4)}` };
   }
 }

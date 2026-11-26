@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drive-log-v66'; // 스와이프 삭제 영역 정리
+const CACHE_NAME = 'drive-log-v67'; // 끊긴 주소/거리 조회 이어서 채우기
 const ASSETS = [
   './index.html',
   './style.css',
@@ -8,6 +8,7 @@ const ASSETS = [
   './js/app-drive.js',
   './js/app-history.js',
   './js/app-data.js',
+  './js/app-recover.js',
   './manifest.json',
   './app_icon.png',
   'https://unpkg.com/lucide@latest'

@@ -68,7 +68,7 @@ async function toggleDrive(source = 'button') {
     // 주소조회/거리계산 API를 부르지 않고 좌표만 빠르게 편입시킨다("★ 즉시 확정" 참고, 정밀
     // 주소/거리는 트립을 닫은 뒤 아래에서 마저 채운다). 실시간 경유 버튼/평상시 20초 주기 드레인은
     // 그쪽 나름대로 서두를 이유가 없어서 여전히 addWaypointAtLocation을 그대로 씀.
-    const newlyDrained = fastDrainPendingNativeWaypoints(trip);
+    fastDrainPendingNativeWaypoints(trip);
 
     const waypoints = trip.waypoints || [];
 
@@ -95,7 +95,7 @@ async function toggleDrive(source = 'button') {
       startAddrRoad: trip.startAddrRoad, startAddrJibun: trip.startAddrJibun,
       endAddrRoad: `(확인중) 위도:${loc.lat.toFixed(4)}`, endAddrJibun: `(확인중) 경도:${loc.lng.toFixed(4)}`,
       waypoints: waypoints, finalLegKm: straightFinalKm * 1.3, finalLegEstimated: true,
-      distance: provisionalDistance, note: "⚠️ 거리 추정치(직선거리 기반)",
+      distance: provisionalDistance, note: ESTIMATE_NOTE,
       // 이 트립을 마감한 시점의 오차보정%을 같이 남겨둔다 — 나중에 설정을 바꾼 뒤 경유지를
       // 삭제/수정해서 거리를 재계산할 때(deleteWaypoint), 그때의 설정이 아니라 이 트립이 실제로
       // 마감될 때 쓰인 보정률을 그대로 재사용해야 과거 기록이 조용히 안 바뀜.
@@ -109,46 +109,12 @@ async function toggleDrive(source = 'button') {
     diagLog(`도착 확정 record=${recordId} 경유${waypoints.length}건 임시거리=${provisionalDistance}km`);
     showLoading(false);
 
-    // 여기서부터는 이미 "출발" 버튼으로 돌아간 뒤 — 정밀 주소/거리를 뒤늦게 계산해서 같은 기록에 반영.
-    // 방금 fastDrainPendingNativeWaypoints로 좌표만 빠르게 편입됐던 경유지들도 여기서 마저 정밀화한다
-    // (lat/lng는 안 바뀌니 순서와 무관하게 안전 — waypoints 배열은 이미 저장된 기록과 참조를 공유해서
-    // 여기서 값을 채우면 그 기록에도 그대로 반영됨).
-    for (const wp of newlyDrained) {
-      const idx = waypoints.indexOf(wp);
-      const prevPoint = idx > 0 ? waypoints[idx - 1] : { lat: trip.startLat, lng: trip.startLng };
-      const [wpAddr, wpLeg] = await Promise.all([
-        getAddressesFromCoords(wp.lat, wp.lng),
-        calculateDistance(prevPoint.lat, prevPoint.lng, wp.lat, wp.lng)
-      ]);
-      wp.addrRoad = wpAddr.road;
-      wp.addrJibun = wpAddr.jibun;
-      wp.legDistanceKm = wpLeg.distanceKm;
-      wp.legEstimated = wpLeg.estimated;
-    }
-
-    // ★주의: 총거리/note는 위 경유지 정밀화와 아래 도착주소/최종구간 정밀화가 "전부" 끝난 뒤
-    // 딱 한 번만 재계산한다 — 일부만 끝난 채로 먼저 확정해버리면 절반은 정밀·절반은 추정인 상태로
-    // 총거리가 어중간하게 저장될 수 있음.
-    const endAddr = await getAddressesFromCoords(loc.lat, loc.lng);
-    const finalLegResult = await calculateDistance(lastPoint.lat, lastPoint.lng, loc.lat, loc.lng);
-    const rawTotalKm = waypoints.reduce((sum, w) => sum + w.legDistanceKm, 0) + finalLegResult.distanceKm;
-    const anyEstimated = waypoints.some(w => w.legEstimated) || finalLegResult.estimated;
-    // 계기판 오차 보정은 구간마다가 아니라 전체 합산 거리에 딱 한 번만 적용 (반올림 오차 누적 방지)
-    const finalDistance = Math.round((rawTotalKm * (1 + (appState.settings.offsetPercent / 100))) * 10) / 10;
+    // 여기서부터는 이미 "출발" 버튼으로 돌아간 뒤 — 정밀 주소/거리를 뒤늦게 채워 같은 기록에 반영한다.
+    // 중간에 앱이 꺼져도 다음에 이어서 채워진다(app-recover.js).
+    await queueRecover(() => recoverRecord(recordId));
 
     const rec = (appState.records || []).find(r => r.id === recordId);
-    if (rec) {
-      rec.endAddrRoad = endAddr.road;
-      rec.endAddrJibun = endAddr.jibun;
-      rec.finalLegKm = finalLegResult.distanceKm;
-      rec.finalLegEstimated = finalLegResult.estimated;
-      rec.distance = finalDistance;
-      rec.note = anyEstimated ? "⚠️ 거리 추정치(직선거리 기반)" : "";
-      saveData();
-      diagLog(`도착 정밀계산 반영 record=${recordId} 거리=${finalDistance}km`);
-    }
-
-    if (anyEstimated) {
+    if (rec && rec.note && rec.note.includes('추정치')) {
       document.getElementById('location-text').innerHTML = `<span style="color:#FFB74D;">거리 계산 API 오류 발생</span><br>(직선거리 기반으로 추정 계산되었습니다)`;
     }
     return;

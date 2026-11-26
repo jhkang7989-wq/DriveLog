@@ -676,12 +676,14 @@ async function saveAddModal() {
 }
 
 let editingRecordId = null;
+let editingShownDistance = null; // 수정창에 처음 보여준 거리 — 사용자가 실제로 고쳤는지 판별용
 
 function editRecord(id) {
   const r = appState.records.find(x => x.id === id);
   if(!r) return;
   editingRecordId = id;
   document.getElementById('edit-distance').value = r.distance;
+  editingShownDistance = r.distance;
   document.getElementById('edit-note').value = r.note || '';
   document.getElementById('edit-modal').classList.add('active');
 }
@@ -696,7 +698,11 @@ function saveEditModal() {
   if(!r) return closeEditModal();
 
   const newDist = parseFloat(document.getElementById('edit-distance').value);
-  if(!isNaN(newDist)) r.distance = newDist;
+  // 수정창이 열린 사이 자동 계산으로 값이 바뀌었어도, 안 고친 옛 값으로 되돌리지 않음
+  if(!isNaN(newDist) && newDist !== editingShownDistance) {
+    r.distance = newDist;
+    r.distanceEdited = true; // 직접 고친 거리는 자동 재계산이 덮어쓰지 않게(app-recover.js)
+  }
   r.note = document.getElementById('edit-note').value;
 
   saveData();
