@@ -18,6 +18,57 @@ function shouldSkipDuplicateToggle() {
   return false;
 }
 
+/* 알림 [출발] 버튼 이어받기 (DriveLogPro 1.4 이상)
+   버튼을 누르면 앱 화면 없이 네이티브가 출발 시각·위치만 맡아두고 추적을 시작한다. 운행 기록은 여기서
+   만든다 — 앱이 열리거나, 도착(버튼/NFC)을 처리하기 직전에. 이어받았으면 true.
+   PWA/구버전 APK에서는 getPendingStart가 없어서 아무 일도 안 한다. */
+function consumeNativeStart() {
+  const raw = callNativeBridge('getPendingStart');
+  if (!raw) return false;
+  let pending;
+  try { pending = JSON.parse(raw); } catch (e) { return false; }
+  if (!pending || !pending.id) return false;
+  if (reloadIfStale('알림 출발 이어받기')) return false;
+
+  // 이미 운행 중이거나 이미 기록이 된 출발(지우기 직전에 앱이 꺼진 경우)은 또 만들지 않음
+  if (appState.isRunning || (appState.records || []).some(r => r.id === pending.id)) {
+    callNativeBridge('clearPendingStart');
+    diagLog(`알림 출발 버림(이미 반영됨) trip=${pending.id}`);
+    return false;
+  }
+
+  const hasFix = typeof pending.lat === 'number' && typeof pending.lng === 'number';
+  const point = hasFix ? pending : currentLocation;
+  if (!point) return false; // 위치를 아직 모름 — 보관된 채로 두고 다음 기회에
+
+  appState.currentTrip = {
+    id: pending.id, startTime: new Date(pending.id).toISOString(), startLat: point.lat, startLng: point.lng,
+    startAddrRoad: `(확인중) 위도:${point.lat.toFixed(4)}`, startAddrJibun: `(확인중) 경도:${point.lng.toFixed(4)}`,
+    waypoints: [], startedBy: 'alert'
+  };
+  appState.isRunning = true;
+  if (saveData() === false) return false;
+  callNativeBridge('clearPendingStart');
+  nativeTrackingRecoveryAttempted = false;
+  diagLog(`알림 출발 이어받음 trip=${pending.id} 위치=${hasFix ? '알림 시점' : '현재'}`);
+  fillStartAddress(pending.id, point.lat, point.lng);
+  return true;
+}
+
+// 그사이 도착 처리로 트립이 닫혔으면 건너뜀 — 닫힌 기록의 빈 주소는 app-recover.js가 채운다
+async function fillStartAddress(tripId, lat, lng) {
+  const addr = await getAddressesFromCoords(lat, lng);
+  if (appState.currentTrip && appState.currentTrip.id === tripId) {
+    appState.currentTrip.startAddrRoad = addr.road;
+    appState.currentTrip.startAddrJibun = addr.jibun;
+    saveData();
+  }
+}
+
+// 알림 [출발]을 누른 직후 습관대로 NFC를 찍으면 바로 도착이 돼버리므로, 잠깐 동안은 NFC를 무시
+// (정말 도착하려면 앱의 도착 버튼은 언제든 됨)
+const ALERT_START_NFC_GUARD_MS = 2 * 60 * 1000;
+
 async function toggleDrive(source = 'button') {
   // 이 화면이 옛 상태(다른 화면이 이미 출발/도착을 처리한 뒤)라면 그 상태로 도착/출발을 또 처리하지 않고
   // 최신으로 새로고침 — 2026-10-06 같은 운행이 두 화면에서 두 번 도착 처리된 사례 방지.
@@ -28,6 +79,18 @@ async function toggleDrive(source = 'button') {
     return;
   }
   if (source === 'button' && reloadIfStale('출발/도착 누름', '다른 화면에서 이미 상태가 바뀌어서 최신으로 새로 불러왔어요. 현재 상태를 확인하고 다시 눌러주세요.')) return;
+  // 아직 안 이어받은 알림 출발이 있으면 먼저 반영. 화면에 "출발"이 보이는 채로 누른 것이라면
+  // 그걸 도착으로 처리하지 않고 불러오기만 한다.
+  if (consumeNativeStart() && source === 'button') {
+    showToast('알림에서 출발한 운행을 불러왔어요.', 2500);
+    return;
+  }
+  if (source === 'nfc' && appState.isRunning && appState.currentTrip && appState.currentTrip.startedBy === 'alert'
+      && Date.now() - appState.currentTrip.id < ALERT_START_NFC_GUARD_MS) {
+    diagLog('NFC 무시: 알림으로 출발한 지 2분 이내');
+    showToast('방금 알림으로 출발했어요. 도착하려면 도착 버튼을 눌러주세요.', 4000);
+    return;
+  }
   if (shouldSkipDuplicateToggle()) {
     diagLog(`토글 무시(10초 이내 중복) 출처=${source} 운행중=${appState.isRunning}`);
     return;
@@ -309,6 +372,7 @@ function recoverNativeTrackingIfNeeded() {
   if (!window.AndroidBridge) return;
   // 옛 화면의 낡은 "운행 중"을 믿고 이미 도착으로 끝난 추적을 되살리지 않게 (2026-10-06 19:39 사례)
   if (reloadIfStale('추적 상태 확인')) return;
+  consumeNativeStart(); // 알림 [출발]로 시작한 운행이 있으면 먼저 반영(안 하면 아래에서 불일치로 보임)
 
   if (!appState.isRunning) {
     // 반대 방향 불일치(폰은 추적 중인데 웹은 "운행 아님")는 이 앱이 알아채지 못하고 있었음 —

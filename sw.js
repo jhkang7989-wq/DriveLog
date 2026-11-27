@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drive-log-v68'; // 차량 블루투스 알림 설정·출발 전용 동작
+const CACHE_NAME = 'drive-log-v69'; // 알림 출발 버튼으로 시작한 운행 이어받기
 const ASSETS = [
   './index.html',
   './style.css',

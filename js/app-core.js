@@ -275,6 +275,7 @@ function loadData() {
 
   toggleDarkMode(true);
   updateMainUI();
+  consumeNativeStart(); // 알림 [출발]로 시작한 운행 — 아래 NFC 처리보다 먼저여야 도착으로 이어짐
 
   // NFC 단축어 자동 실행 로직 — GPS가 실제로 잡힐 때까지 기다렸다가 실행 (최대 8초)
   // URL의 ?action=toggle은 index.html 맨 위 인라인 스크립트에서 이미 훨씬 이른 시점에
