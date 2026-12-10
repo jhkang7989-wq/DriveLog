@@ -158,7 +158,8 @@ async function toggleDrive(source = 'button') {
     const recordId = trip.id;
     if (!appState.records) appState.records = [];
     appState.records.push({
-      id: recordId, date: getKSTDateString(), startTime: trip.startTime, endTime: new Date().toISOString(),
+      // 기록 날짜는 "출발한 날" — 도착을 잊고 다음날 눌러도 전날 운행으로 남아야 함(자정 넘긴 운행도 출발일)
+      id: recordId, date: getKSTDateString(new Date(trip.startTime)), startTime: trip.startTime, endTime: new Date().toISOString(),
       startLat: trip.startLat, startLng: trip.startLng, endLat: loc.lat, endLng: loc.lng,
       startAddrRoad: trip.startAddrRoad, startAddrJibun: trip.startAddrJibun,
       endAddrRoad: `(확인중) 위도:${loc.lat.toFixed(4)}`, endAddrJibun: `(확인중) 경도:${loc.lng.toFixed(4)}`,

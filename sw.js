@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drive-log-v69'; // 알림 출발 버튼으로 시작한 운행 이어받기
+const CACHE_NAME = 'drive-log-v70'; // 기록 날짜를 출발일로
 const ASSETS = [
   './index.html',
   './style.css',
