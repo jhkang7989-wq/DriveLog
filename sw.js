@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drive-log-v70'; // 기록 날짜를 출발일로
+const CACHE_NAME = 'drive-log-v71'; // 요약 구간 거리·자동 경유지 시각 수정
 const ASSETS = [
   './index.html',
   './style.css',

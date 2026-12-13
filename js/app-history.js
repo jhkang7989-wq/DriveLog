@@ -133,6 +133,9 @@ function buildRecordLegs(r) {
   });
   if (nodes.length <= 1) return wholeTripLeg(); // 지역 추출 실패 등 예외 상황 — 통짜 구간으로 폴백
 
+  // 출발 지역 안에서 들른 경유지까지의 거리는 첫 노드에 쌓이는데 첫 노드는 구간이 아니므로,
+  // 첫 구간에 얹는다. 빼버리면 아래 비율 보정 때 다른 구간들이 그만큼 부풀려진다.
+  nodes[1].rawLegSum += nodes[0].rawLegSum;
   const rawTotal = nodes.reduce((sum, n, i) => (i === 0 ? sum : sum + n.rawLegSum), 0);
   if (rawTotal <= 0) return wholeTripLeg(); // 구간별 원본 거리를 못 구한 경우도 통짜 구간으로 폴백
   const scale = r.distance / rawTotal;

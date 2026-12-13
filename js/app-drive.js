@@ -231,7 +231,7 @@ async function addWaypointAtLocation(loc, { silent = false, nativeStopTs = null 
 
   trip.waypoints.push({
     id: Date.now(),
-    timestamp: new Date().toISOString(),
+    timestamp: new Date(nativeStopTs != null ? nativeStopTs : Date.now()).toISOString(), // 자동 정차는 반영 시각이 아니라 감지 시각
     lat: loc.lat, lng: loc.lng,
     addrRoad: addr.road, addrJibun: addr.jibun,
     legDistanceKm: legResult.distanceKm,
